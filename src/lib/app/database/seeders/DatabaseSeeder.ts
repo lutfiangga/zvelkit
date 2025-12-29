@@ -1,5 +1,5 @@
 import { db } from '$lib/app/database';
-import { user, product, news, category, outlet } from '$lib/app/database/schema';
+import { user, product, news, category, outlet, menu, moments } from '$lib/app/database/schema';
 import { hashPassword } from '$lib/app/server/auth';
 
 export class DatabaseSeeder {
@@ -108,6 +108,44 @@ export class DatabaseSeeder {
         return "News already seeded.";
     }
 
+    static async seedMenus() {
+        const existingMenus = await db.select().from(menu).limit(1);
+
+        if (existingMenus.length === 0) {
+            const menus: typeof menu.$inferInsert[] = Array.from({ length: 20 }, (_, i) => ({
+                id: crypto.randomUUID(),
+                name: `Menu Item ${i + 1}`,
+                category: i % 2 === 0 ? 'Food' : 'Beverage',
+                price: (i + 1) * 15000,
+                description: `Delicious ${i % 2 === 0 ? 'food' : 'drink'} item number ${i + 1}`,
+                images: [
+                    'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&auto=format&fit=crop&q=60',
+                    'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=500&auto=format&fit=crop&q=60'
+                ]
+            }));
+            await db.insert(menu).values(menus);
+            return `Seeded ${menus.length} menu items.`;
+        }
+        return "Menus already seeded.";
+    }
+
+    static async seedMoments() {
+        const existingMoments = await db.select().from(moments).limit(1);
+
+        if (existingMoments.length === 0) {
+            const momentsData: typeof moments.$inferInsert[] = Array.from({ length: 20 }, (_, i) => ({
+                id: crypto.randomUUID(),
+                title: `Special Moment ${i + 1}`,
+                description: `A wonderful memory from day ${i + 1}`,
+                date: new Date(Date.now() - i * 86400000),
+                image: `https://images.unsplash.com/photo-${1500000000000 + i}?w=500&auto=format&fit=crop&q=60`
+            }));
+            await db.insert(moments).values(momentsData);
+            return `Seeded ${momentsData.length} moments.`;
+        }
+        return "Moments already seeded.";
+    }
+
     static async run() {
         const userMsg = await this.seedUsers();
         const catMsg = await this.seedCategories();
@@ -115,6 +153,8 @@ export class DatabaseSeeder {
         const prodMsg = await this.seedProducts();
         const outletMsg = await this.seedOutlets();
         const newsMsg = await this.seedNews();
+        const menuMsg = await this.seedMenus();
+        const momentsMsg = await this.seedMoments();
 
         return {
             message: "Seeding complete",
@@ -122,7 +162,9 @@ export class DatabaseSeeder {
             categories: catMsg,
             products: prodMsg,
             outlets: outletMsg,
-            news: newsMsg
+            news: newsMsg,
+            menus: menuMsg,
+            moments: momentsMsg
         };
     }
 }

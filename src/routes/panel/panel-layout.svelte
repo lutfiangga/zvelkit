@@ -13,13 +13,14 @@
 		MapPinned,
 		Package,
 		FolderOpen,
-		Newspaper
+		Newspaper,
+		Utensils,
+		Camera
 	} from '@lucide/svelte';
 	import * as Breadcrumb from '$lib/components/ui/breadcrumb/index.js';
 	import { page } from '$app/stores';
 
 	import { enhance } from '$app/forms';
-	import type { PageServerData } from './dashboard/$types';
 
 	let { data, children }: any = $props();
 	const prefix = '/panel/';
@@ -28,6 +29,8 @@
 	const routes = [
 		{ title: 'Dashboard', url: prefix + 'dashboard', icon: LayoutDashboard },
 		{ title: 'Users', url: prefix + 'users', icon: Users },
+		{ title: 'Menu', url: prefix + 'menu', icon: Utensils },
+		{ title: 'Moments', url: prefix + 'moments', icon: Camera },
 		{ title: 'Categories', url: prefix + 'categories', icon: ChartColumnStacked },
 		{ title: 'Products', url: prefix + 'products', icon: Package },
 		{ title: 'Outlets', url: prefix + 'outlets', icon: Store },

@@ -85,8 +85,8 @@
 				<Button 
 					size="icon" 
 					variant="outline" 
-					onclick={() => window.open(`/news/${item.slug}`, '_blank')} 
-					title="View"
+					onclick={() => crudState.openSingle(item, `/news/${item.slug}`)} 
+					title="View Details"
 				>
 					<Eye class="w-4 h-4" />
 				</Button>

@@ -14,7 +14,8 @@
 		onClear,
 		onExport,
 		exportFormats = ['csv', 'xlsx', 'pdf'] as ExportFormat[],
-		onToggleColumn
+		onToggleColumn,
+		hideViewOptions = false
 	}: {
 		title?: string;
 		searchPlaceholder?: string;
@@ -25,6 +26,7 @@
 		onExport?: (format: ExportFormat) => void;
 		exportFormats?: ExportFormat[];
 		onToggleColumn?: (col: string) => void;
+		hideViewOptions?: boolean;
 	} = $props();
 
 	const columnKeys = $derived(Object.keys(columns));
@@ -91,7 +93,7 @@
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		{/if}
-
+		{#if !hideViewOptions}
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				<Button variant="outline" size="sm" class="h-8 border-dashed">
@@ -112,5 +114,6 @@
 				{/each}
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
+		{/if}
 	</div>
 </div>

@@ -13,34 +13,23 @@
 	let map = $state<any>(null);
 	let markers: any[] = [];
 	let outletCircles: any[] = [];
-	let radiusCircle: any = null;
 
-	let userLocation = $state<[number, number] | null>(null);
-	let radiusKm = $state(5);
 	let selectedOutlet = $state<any>(null);
-	let userMarker: any = null;
 
 	// Filters
 	let searchQuery = $state('');
 	let selectedCity = $state<string>('');
+	let selectedProvince = $state<string>('');
 
-	// Derived state for unique cities
+	// Derived state for unique values
 	let cities = $derived([...new Set(data.outlets.map((o: any) => o.city).filter(Boolean))].sort());
+	let provinces = $derived(
+		[...new Set(data.outlets.map((o: any) => o.province).filter(Boolean))].sort()
+	);
 
 	// Derived filtered outlets
 	let filteredOutlets = $derived.by(() => {
-		let outlets = data.outlets.map((outlet: any) => {
-			let distance = 0;
-			if (userLocation && outlet.latitude && outlet.longitude) {
-				distance = calculateDistance(
-					userLocation[0],
-					userLocation[1],
-					outlet.latitude,
-					outlet.longitude
-				);
-			}
-			return { ...outlet, distance };
-		});
+		let outlets = [...data.outlets];
 
 		// 1. Filter by Search Query
 		if (searchQuery) {
@@ -49,26 +38,23 @@
 				(o: any) =>
 					o.name?.toLowerCase().includes(q) ||
 					o.address?.toLowerCase().includes(q) ||
-					o.district?.toLowerCase().includes(q)
+					o.district?.toLowerCase().includes(q) ||
+					o.province?.toLowerCase().includes(q)
 			);
 		}
 
-		// 2. Filter by City
+		// 2. Filter by Province
+		if (selectedProvince && selectedProvince !== 'all') {
+			outlets = outlets.filter((o: any) => o.province === selectedProvince);
+		}
+
+		// 3. Filter by City
 		if (selectedCity && selectedCity !== 'all') {
 			outlets = outlets.filter((o: any) => o.city === selectedCity);
 		}
 
-		// 3. Filter by Radius (Always apply if userLocation is set)
-		if (userLocation) {
-			outlets = outlets.filter((o: any) => o.distance <= radiusKm);
-		}
-
-		// Sort: Nearest first if location known, else Alphabetical
-		if (userLocation) {
-			outlets.sort((a: any, b: any) => a.distance - b.distance);
-		} else {
-			outlets.sort((a: any, b: any) => (a.name || '').localeCompare(b.name || ''));
-		}
+		// Sort: Alphabetical
+		outlets.sort((a: any, b: any) => (a.name || '').localeCompare(b.name || ''));
 
 		return outlets;
 	});
@@ -132,30 +118,11 @@
 				});
 
 				markers.push(marker);
-
-				// Circle for outlet radius
-				const circle = L.circle([outlet.latitude, outlet.longitude], {
-					color: 'orange',
-					fillColor: '#f97316',
-					fillOpacity: 0.05,
-					weight: 1,
-					radius: radiusKm * 1000
-				}).addTo(map);
-
-				outletCircles.push(circle);
 			}
 		});
 
 		// Update radius circle
-		if (radiusCircle) radiusCircle.remove();
-		if (userLocation && L) {
-			radiusCircle = L.circle(userLocation, {
-				color: 'blue',
-				fillColor: '#3b82f6',
-				fillOpacity: 0.1,
-				radius: radiusKm * 1000
-			}).addTo(map);
-		}
+		// Removed userLocation dependent code
 	});
 
 	onMount(async () => {
@@ -171,66 +138,61 @@
 			shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png'
 		});
 
-		// Initialize map centered on Indonesia
-		const center: [number, number] =
-			data.outlets.length > 0 && data.outlets[0].latitude && data.outlets[0].longitude
-				? [data.outlets[0].latitude, data.outlets[0].longitude]
-				: [-6.2088, 106.8456]; // Jakarta default
+		// Initialize map with neutral options
+		map = L.map(mapContainer, {
+			zoomControl: true,
+			attributionControl: false,
+			background: 'transparent' // visual nice-to-have, valid in some versions or handled via css
+		});
 
-		map = L.map(mapContainer).setView(center, 12);
-
-		// Add tile layer
-		L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-			attribution: '© OpenStreetMap contributors',
-			maxZoom: 19
-		}).addTo(map);
-
-		// Try to get user location
-		if (navigator.geolocation) {
-			navigator.geolocation.getCurrentPosition(
-				(position) => {
-					userLocation = [position.coords.latitude, position.coords.longitude];
-
-					// Add user location marker
-					const userIcon = L.divIcon({
-						className: 'custom-div-icon',
-						html: `<div style="width: 40px; height: 40px; background-color: #3b82f6; display: flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1); border: 2px solid white;">
-							${userIconSvg}
-						</div>`,
-						iconSize: [40, 40],
-						iconAnchor: [20, 20],
-						popupAnchor: [0, -20]
-					});
-
-					userMarker = L.marker(userLocation, { icon: userIcon })
-						.addTo(map)
-						.bindPopup('<b>Your Location</b>')
-						.openPopup();
-
-					map.setView(userLocation, 13);
-				},
-				(error) => {
-					console.log('Geolocation error:', error);
-				}
+		// Fetch and add Indonesia GeoJSON
+		try {
+			const res = await fetch(
+				'https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia-province-simple.json'
 			);
+			const geoData = await res.json();
+
+			const geoJsonLayer = L.geoJSON(geoData, {
+				style: {
+					color: '#64748b', // border color (slate-500)
+					weight: 1,
+					fillColor: '#cbd5e1', // fill color (slate-300)
+					fillOpacity: 1
+				},
+				onEachFeature: (feature, layer) => {
+					layer.on({
+						mouseover: (e) => {
+							const l = e.target;
+							l.setStyle({
+								weight: 2,
+								color: '#475569',
+								fillColor: '#94a3b8',
+								fillOpacity: 1
+							});
+						},
+						mouseout: (e) => {
+							geoJsonLayer.resetStyle(e.target);
+						}
+					});
+				}
+			}).addTo(map);
+
+			// Fit map to Indonesia bounds
+			// map.fitBounds(geoJsonLayer.getBounds(), { padding: [20, 20] });
+			map.setView([-2.5, 118], 5); // Fixed scale for Indonesia
+		} catch (error) {
+			console.error('Failed to load GeoJSON:', error);
+			// Fallback: simple view if fetch fails
+			const center: [number, number] =
+				data.outlets.length > 0 && data.outlets[0].latitude && data.outlets[0].longitude
+					? [data.outlets[0].latitude, data.outlets[0].longitude]
+					: [-2.5, 118]; // Center of Indonesia
+			map.setView(center, 5);
 		}
+
 	});
 
-	function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
-		// Haversine formula
-		const R = 6371; // Earth's radius in km
-		const dLat = toRad(lat2 - lat1);
-		const dLon = toRad(lon2 - lon1);
-		const a =
-			Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-			Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-		const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-		return R * c;
-	}
-
-	function toRad(degrees: number): number {
-		return degrees * (Math.PI / 180);
-	}
+	// ... [keep helper functions]
 
 	function focusOutlet(outlet: any) {
 		if (map && outlet.latitude && outlet.longitude) {
@@ -239,21 +201,6 @@
 		}
 	}
 
-	function getCurrentLocation() {
-		if (navigator.geolocation) {
-			navigator.geolocation.getCurrentPosition(
-				(position) => {
-					userLocation = [position.coords.latitude, position.coords.longitude];
-					if (map) {
-						map.setView(userLocation, 13);
-					}
-				},
-				(error) => {
-					alert('Unable to get your location');
-				}
-			);
-		}
-	}
 </script>
 
 <svelte:head>
@@ -266,10 +213,6 @@
 			<h1 class="text-3xl font-bold">Outlet Map</h1>
 			<p class="text-muted-foreground">Find outlets near you</p>
 		</div>
-		<Button onclick={getCurrentLocation}>
-			<Navigation class="mr-2 h-4 w-4" />
-			My Location
-		</Button>
 	</div>
 
 	<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-1 overflow-hidden">
@@ -292,6 +235,25 @@
 					</div>
 
 					<div class="space-y-2">
+						<Label>Province Filter</Label>
+						<Select.Root type="single" bind:value={selectedProvince}>
+							<Select.Trigger class="w-full">
+								{#if selectedProvince && selectedProvince !== 'all'}
+									{selectedProvince}
+								{:else}
+									All Provinces
+								{/if}
+							</Select.Trigger>
+							<Select.Content>
+								<Select.Item value="all">All Provinces</Select.Item>
+								{#each provinces as province}
+									<Select.Item value={province} label={province}>{province}</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					</div>
+
+					<div class="space-y-2">
 						<Label>City Filter</Label>
 						<Select.Root type="single" bind:value={selectedCity}>
 							<Select.Trigger class="w-full">
@@ -310,18 +272,7 @@
 						</Select.Root>
 					</div>
 
-					<!-- Radius Control (Visible only if user location known) -->
-					{#if userLocation}
-						<div class="pt-2 border-t">
-							<div class="space-y-2 mt-2">
-								<div class="flex justify-between">
-									<Label>Radius</Label>
-									<span class="text-sm text-muted-foreground">{radiusKm} km</span>
-								</div>
-								<input type="range" min="1" max="50" bind:value={radiusKm} class="w-full" />
-							</div>
-						</div>
-					{/if}
+					<!-- Radius Control Removed -->
 				</Card.CardContent>
 			</Card.Card>
 
@@ -338,9 +289,6 @@
 						<Card.CardContent class="p-8 text-center text-muted-foreground">
 							<MapPin class="h-10 w-10 mx-auto mb-2 opacity-50" />
 							<p>No outlets found matching your criteria.</p>
-							{#if userLocation}
-								<Button variant="link" onclick={() => (radiusKm = 50)}>Increase Radius</Button>
-							{/if}
 						</Card.CardContent>
 					</Card.Card>
 				{:else}
@@ -363,11 +311,6 @@
 										<p class="text-xs text-muted-foreground mt-1">
 											{[outlet.district, outlet.city].filter(Boolean).join(', ')}
 										</p>
-										{#if userLocation}
-											<p class="text-xs font-medium text-primary mt-1">
-												{outlet.distance.toFixed(2)} km away
-											</p>
-										{/if}
 									</div>
 								</div>
 							</Card.CardContent>
@@ -422,7 +365,7 @@
 		</div>
 
 		<!-- Map -->
-		<div class="lg:col-span-2 rounded-lg overflow-hidden mb-8">
+		<div class="lg:col-span-2 mb-8">
 			<div bind:this={mapContainer} class="w-full h-full min-h-[500px]"></div>
 		</div>
 	</div>
@@ -434,5 +377,8 @@
 	}
 	:global(.leaflet-popup-content) {
 		margin: 0;
+	}
+	:global(.leaflet-container) {
+		background: transparent !important;
 	}
 </style>
