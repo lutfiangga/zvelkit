@@ -11,7 +11,10 @@
 		Link,
 		Trash2,
 		Globe,
-        Eye
+        Eye,
+		Folder,
+		FolderOpen,
+		FileCode
 	} from '@lucide/svelte';
 </script>
 
@@ -153,25 +156,49 @@
 					<Card.CardTitle>File Structure</Card.CardTitle>
 				</Card.CardHeader>
 				<Card.CardContent>
-                    <div class="text-sm font-mono space-y-2">
-                        <div class="flex gap-2">
-                            <span class="text-muted-foreground">Service:</span>
-                            <span>src/lib/app/modules/news/services/news.service.ts</span>
-                        </div>
-                        <div class="flex gap-2">
-                            <span class="text-muted-foreground">Form:</span>
-                            <span>src/lib/app/modules/news/forms/news.form.ts</span>
-                        </div>
-                        <div class="flex gap-2">
-                            <span class="text-muted-foreground">Panel:</span>
-                            <span>src/routes/panel/news/+page.svelte</span>
-                        </div>
-                        <div class="flex gap-2">
-                            <span class="text-muted-foreground">Public:</span>
-                            <span>src/routes/news/[slug]/+page.svelte</span>
-                        </div>
-                    </div>
-				</Card.CardContent>
+					<div class="space-y-1 text-xs">
+						<div class="flex items-center gap-2">
+							<FolderOpen class="h-3.5 w-3.5 text-blue-500" />
+							<span class="font-semibold">lib/app/modules/news/</span>
+						</div>
+						<div class="flex items-center gap-2 ml-4">
+							<Folder class="h-3.5 w-3.5 text-blue-400" />
+							<span class="font-medium">services/</span>
+						</div>
+						<div class="flex items-center gap-2 ml-8">
+							<FileCode class="h-3.5 w-3.5 text-slate-500" />
+							<span>news.service.ts</span>
+							<span class="text-muted-foreground ml-2"># API service layer</span>
+						</div>
+						<div class="flex items-center gap-2 ml-4">
+							<Folder class="h-3.5 w-3.5 text-blue-400" />
+							<span class="font-medium">forms/</span>
+						</div>
+						<div class="flex items-center gap-2 ml-8">
+							<FileCode class="h-3.5 w-3.5 text-slate-500" />
+							<span>news.form.ts</span>
+							<span class="text-muted-foreground ml-2"># Form field configuration</span>
+						</div>
+						<div class="flex items-center gap-2 mt-2">
+							<FolderOpen class="h-3.5 w-3.5 text-blue-500" />
+							<span class="font-semibold">routes/panel/news/</span>
+						</div>
+						<div class="flex items-center gap-2 ml-4">
+							<FileCode class="h-3.5 w-3.5 text-purple-500" />
+							<span>+page.svelte</span>
+							<span class="text-muted-foreground ml-2"># Admin panel UI</span>
+						</div>
+						<div class="flex items-center gap-2 mt-2">
+							<FolderOpen class="h-3.5 w-3.5 text-blue-500" />
+							<span class="font-semibold">routes/news/[slug]/</span>
+						</div>
+						<div class="flex items-center gap-2 ml-4">
+							<FileCode class="h-3.5 w-3.5 text-purple-500" />
+							<span>+page.svelte</span>
+							<span class="text-muted-foreground ml-2"># Public article view</span>
+						</div>
+					</div>
+				</Card.CardContent>>
 			</Card.Card>
 		</div>
 	</section>

@@ -3,7 +3,7 @@
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Separator } from '$lib/components/ui/separator';
-	import { BookOpen, Code2, Layers, Box, Terminal, FolderGit2, FileCode, Newspaper, Database } from '@lucide/svelte';
+	import { BookOpen, Code2, Layers, Box, Terminal, FolderGit2, FileCode, Newspaper, Database, Utensils, Camera, Grid3x3, Package, Users, MapPin, FolderTree, Table } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 
@@ -21,9 +21,27 @@
 			items: [
 				{ title: 'Core Features', href: '/docs/modules', icon: Box },
                 { title: 'Database & Seeding', href: '/docs/database', icon: Database },
-				{ title: 'News Module', href: '/docs/news', icon: Newspaper },
 				{ title: 'Code Examples', href: '/docs/examples', icon: FileCode },
 				{ title: 'Create New Module', href: '/docs/create-module', icon: Code2 }
+			]
+		},
+		{
+			title: 'Modules',
+			items: [
+				{ title: 'News', href: '/docs/news', icon: Newspaper },
+				{ title: 'Menu', href: '/docs/menu', icon: Utensils },
+				{ title: 'Moments', href: '/docs/moments', icon: Camera },
+				{ title: 'Products', href: '/docs/products', icon: Package },
+				{ title: 'Categories', href: '/docs/categories', icon: FolderTree },
+				{ title: 'Users', href: '/docs/users', icon: Users },
+				{ title: 'Outlets', href: '/docs/outlets', icon: MapPin }
+			]
+		},
+		{
+			title: 'Components',
+			items: [
+				{ title: 'DataGrid', href: '/docs/datagrid', icon: Grid3x3 },
+				{ title: 'DataTable', href: '/docs/datatable', icon: Table }
 			]
 		}
 	];
